@@ -1,5 +1,10 @@
 # Changelog
 
+## [Unreleased]
+
+### Changed
+- Technical: bashio 0.20.0.
+
 ## [0.36.0] - 2026-11-23
 
 ### Changed
