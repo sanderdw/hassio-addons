@@ -1,5 +1,16 @@
 # Changelog
 
+## [0.36.1] - 2026-12-02
+
+### Changed
+- Updated dependencies: `@sendspin/sendspin-js` 6.1.0 (keeps buffered audio before `from_timestamp` on `stream/clear` so replacing the next track no longer silences the end of the current track), `nginx` 1.31.10 (`CVE-2026-132779`).
+- Sendspin URL dialog and visualizer picker now use the native `<dialog>` element (light-dismiss on backdrop click, Escape/back-gesture dismissal, focus containment and restoration).
+- Technical: bashio 0.20.0.
+
+### Fixed
+- Pressing Enter in the Sendspin URL dialog while composing text with an IME no longer submits prematurely.
+- The CRT skin's flicker animation now respects `prefers-reduced-motion`, and retro skin range sliders now render consistently in Firefox with visible keyboard focus outlines.
+
 ## [0.36.0] - 2026-11-23
 
 ### Changed
