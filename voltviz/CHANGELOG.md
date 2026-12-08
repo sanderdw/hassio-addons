@@ -1,5 +1,29 @@
 # Changelog
 
+## [0.37.0] - 2026-12-08
+
+### Changed
+- **Pulsar, Oscilloscope, Daybreak and Blob Tracker now render with WebGL2 instead of WebGPU**, so they work on plain-http pages (a self-hosted VoltViz or Home Assistant at an `http://` address), in Firefox and on browsers without WebGPU. They look the same: with the same seed and audio, Pulsar, Daybreak and Oscilloscope render pixel-identical frames to the WebGPU versions, and Blob Tracker differs only by the frame-to-frame jitter its tracker already had. They are also faster: less GPU time per frame in every scene measured (Blob Tracker about 4×), and less CPU time per frame. The picker no longer tags them "(WebGPU)".
+- **Oscilloscope stays phosphor green.** It no longer swaps to a blue, cyan or amber tube now and then on a mode change; the colour only changes with the hue setting (or `?phosphor=`).
+- **Fourteen heavy visualizers are faster and look the same.** The same frames render with less wasted work per pixel or per frame (skipped back faces, buildings and steps that cannot add anything, per-frame constants moved out of the shaders, one draw instead of hundreds, repainting only what changed). With the same seed and audio, every frame checked matches the old one to within a couple of colour levels on at most a few pixels. GPU + CPU time per frame at 1920×1080 on an Intel N-series laptop GPU:
+
+  | Visualizer | Before | After |
+  |---|---|---|
+  | Fractal Orb | 174 ms | 53 ms |
+  | Cyber City | 103 ms | 61 ms |
+  | Inside Quantum | 80 ms | 71 ms |
+  | Laser Show | 62 ms | 24 ms |
+  | Shambhala | 53 ms | 49 ms |
+  | Holo Blinds | 42 ms | 33 ms |
+  | Aurora Waves | 39 ms | 32 ms |
+  | Anunaki Sphere | 32 ms | 22 ms |
+  | Aurum Leaf | 30 ms | 14 ms |
+  | Trails Stream | 28 ms | 24 ms |
+  | Hex Globe | 18 ms | 8.6 ms |
+  | MS Defrag | 14 ms | 0.3 ms |
+  | Glitch Databend | 11 ms | 6.5 ms |
+  | CRT Terminal | 10.4 ms | 10.1 ms |
+
 ## [0.36.1] - 2026-12-02
 
 ### Changed
