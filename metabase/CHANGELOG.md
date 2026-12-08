@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.7.1
+
+- Technical: the app calls Home Assistant's Supervisor on its own Unix socket instead of over the network with a token, and no longer gets that token. Newer Supervisors warn about apps that still use the network, which will stop working in a future release. bashio 0.20.0.
+
 ## 1.7.0
 
 - **Breaking:** port 7778 is off by default. Open Metabase in Home Assistant (**Open web UI** or the sidebar). To keep using it without Home Assistant, set a port, such as 7778, on the Configuration tab under **Network** (select **Show disabled ports**).
