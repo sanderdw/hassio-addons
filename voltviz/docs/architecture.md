@@ -107,9 +107,9 @@ flowchart TD
     inject --> has{"SENDSPIN_URL set?"}
     has -- no --> nginx
     has -- yes --> conf["Write addon.d/sendspin-proxy.conf"]
-    conf --> slug{"MA slug + SUPERVISOR_TOKEN<br/>available?"}
+    conf --> slug{"MA slug<br/>in SENDSPIN_URL?"}
     slug -- no --> nginx
-    slug -- yes --> api["Supervisor API: get MA ingress_entry"]
+    slug -- yes --> api["Supervisor API (Unix socket):<br/>get MA ingress_entry"]
     api --> json["Write html/ma-config.json"]
     json --> nginx(["exec nginx"])
 ```

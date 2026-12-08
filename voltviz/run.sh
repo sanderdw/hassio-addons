@@ -57,11 +57,11 @@ location /sendspin-proxy/ {
 }
 PROXYEOF
 
-        # Get MA ingress entry from Supervisor API so frontend can connect via HA ingress (auto-authenticated)
+        # Get MA ingress entry from Supervisor API so frontend can connect via HA ingress (auto-authenticated).
+        # bashio calls the Supervisor on the app's own Unix socket (SUPERVISOR_SOCKET).
         MA_SLUG=$(echo "$SENDSPIN_URL" | sed -n 's|http://\(.*\):8927|\1|p' | tr '-' '_')
-        if [ -n "$MA_SLUG" ] && [ -n "$SUPERVISOR_TOKEN" ]; then
-            MA_INGRESS=$(curl -s -H "Authorization: Bearer ${SUPERVISOR_TOKEN}" \
-                "http://supervisor/addons/${MA_SLUG}/info" | jq -r '.data.ingress_entry // empty')
+        if [ -n "$MA_SLUG" ]; then
+            MA_INGRESS=$(bashio::api.supervisor GET "/addons/${MA_SLUG}/info" false '.ingress_entry // empty')
             if [ -n "$MA_INGRESS" ]; then
                 # Ensure trailing slash
                 MA_INGRESS="${MA_INGRESS%/}/"

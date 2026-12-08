@@ -23,6 +23,7 @@
   | MS Defrag | 14 ms | 0.3 ms |
   | Glitch Databend | 11 ms | 6.5 ms |
   | CRT Terminal | 10.4 ms | 10.1 ms |
+- Technical: the app calls Home Assistant's Supervisor on its own Unix socket instead of over the network with a token, and no longer gets that token. Newer Supervisors warn about apps that still use the network, which will stop working in a future release.
 
 ## [0.36.1] - 2026-12-02
 
