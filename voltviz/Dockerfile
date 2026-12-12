@@ -1,8 +1,11 @@
 # The app version mirrors the upstream VoltViz image it wraps
 ARG BUILD_VERSION
-FROM ghcr.io/sanderdw/voltviz:${BUILD_VERSION}
+FROM ghcr.io/sanderdw/voltviz:${BUILD_VERSION}-ha
 ARG BUILD_ARCH
 ARG BUILD_VERSION
+
+# Fail the build if the upstream image ever includes the standalone Tuning Studio.
+RUN test ! -e /usr/share/nginx/html/studio
 
 # Install jq and bash for reading app config
 RUN apk add --no-cache jq bash

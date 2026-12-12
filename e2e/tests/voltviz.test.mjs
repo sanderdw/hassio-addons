@@ -115,6 +115,13 @@ describe('VoltViz add-on', () => {
       assert.equal(response.headers.get('location'), SENDSPIN_REDIRECT);
     });
 
+    it('excludes the standalone studio on the direct port', async () => {
+      for (const route of ['/studio', '/studio/', '/studio/index.html']) {
+        const response = await fetch(DIRECT_URL + route, { redirect: 'manual' });
+        assert.equal(response.status, 404);
+      }
+    });
+
     it('serves the app and its script', async () => {
       const response = await fetch(`${DIRECT_URL}/`);
       assert.equal(response.status, 200);
@@ -161,6 +168,13 @@ describe('VoltViz add-on', () => {
       const response = await ingress('', { redirect: 'manual' });
       assert.equal(response.status, 302);
       assert.equal(response.headers.get('location'), SENDSPIN_REDIRECT);
+    });
+
+    it('excludes the standalone studio through ingress', async () => {
+      for (const route of ['studio', 'studio/', 'studio/index.html']) {
+        const response = await ingress(route, { redirect: 'manual' });
+        assert.equal(response.status, 404);
+      }
     });
 
     it('serves the app with links that stay below the ingress path', async () => {
