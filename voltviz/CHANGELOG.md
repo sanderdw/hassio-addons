@@ -1,5 +1,23 @@
 # Changelog
 
+## [0.39.0] - 2026-12-12
+
+### Added
+- Liquid Smoke draws swirling smoke rings that move with the music.
+
+### Changed
+- Audio analysis uses less CPU and responds faster in browsers that use the fallback audio processor.
+- Rebuilt Tunnel, Circular, Cosmic Particles, Cyber Grid Canvas, Fluid Smoke, Disney Drone Show, Cyber City and Defqon Mainstage.
+
+### Fixed
+- Caustics Pool and Kinetic Pin-Mirrors could freeze on a drop.
+- Circular crossfades could stall on slower GPUs.
+- Steady bass and soft chords triggered too many kick effects. The Acoustic, chill, ballads setting now applies stricter checks.
+- Enabling AI Beat Tracking during playback could shift the beat.
+
+### Removed
+- Psychedelic Skull. Existing links open the default visualizer.
+
 ## [0.38.0] - 2026-12-11
 
 ### Added
