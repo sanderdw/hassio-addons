@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.3.2
+
+- Technical: the app calls Home Assistant's Supervisor on its own Unix socket instead of over the network with a token, and no longer gets that token. Newer Supervisors warn about apps that still use the network, which will stop working in a future release. bashio 0.20.0.
+
 ## 2.3.1
 
 - The app has its own AppArmor profile, which limits what it may do on your system. Home Assistant raises its security rating from 7 to 8.
