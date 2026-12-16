@@ -1,5 +1,18 @@
 # Changelog
 
+## [0.40.0] - 2026-12-16
+
+### Changed
+- Fireworks Show adds reflections on water, rings on snares, double bursts on strong downbeats and golden willows on sustained notes.
+- Moss Ball, Trails Stream, Sheet Music, Sungalizer, Inside Quantum, Anunaki Sphere, Hex Globe and 3D Equalizer have updated visuals and picker previews.
+- Disney Drone Show brings back the golden Mickey silhouette, castle, heart and fairy dust spiral alongside the moth, seed and orchid over the lake.
+- The two maps are now called Dutch Grid and Dutch Grid Classic. Existing links still work.
+
+### Fixed
+- Blur Image now follows the current Sendspin cover. If you upload your own background, it stays in place across track changes.
+- Blur Image, Background Image, Glitch Background and Vinyl show the standard cover when artwork is missing or fails to load.
+- Halftone Pulse and Particles Stream retry unavailable artwork when it returns later in the queue.
+
 ## [0.39.0] - 2026-12-12
 
 ### Added
