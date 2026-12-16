@@ -1,5 +1,5 @@
 # https://contributors.home-assistant.io/apps/guides/dockerfile/
-ARG BUILD_FROM=ghcr.io/xirixiz/dsmr-reader-docker:6.2.2
+ARG BUILD_FROM=ghcr.io/xirixiz/dsmr-reader-docker:6.2.3
 FROM ${BUILD_FROM}
 ARG BUILD_ARCH
 ARG BUILD_VERSION

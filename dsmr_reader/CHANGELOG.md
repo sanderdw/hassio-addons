@@ -2,6 +2,14 @@
 
 ## 2.3.2
 
+- As always, backup database first!
+- Update to [DSMR Reader v6.2](https://dsmr-reader.readthedocs.io/en/v6/reference/changelog/)
+  - Image `xirixiz/dsmr-reader-docker:6.2.3`
+  - Fixes hourly and daily gas consumption that was calculated too low on DSMR 5 meters: gas used around the hour was dropped. Statistics from before this update are not corrected; the DSMR Reader changelog describes how to recalculate them.
+  - Fixes day and hour statistics that were no longer generated after a gas meter was removed
+  - Fixes the data retention job, which could stop early and leave old data in the database
+  - Fixes the API documentation page, which did not open
+- The log level `INFO` is gone from the Configuration tab: DSMR Reader does not accept it and did not start with it. If you chose `INFO`, choose `WARNING`, `ERROR` or `DEBUG` instead.
 - Technical: the app calls Home Assistant's Supervisor on its own Unix socket instead of over the network with a token, and no longer gets that token. Newer Supervisors warn about apps that still use the network, which will stop working in a future release. bashio 0.20.0.
 
 ## 2.3.1
