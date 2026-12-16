@@ -21,7 +21,7 @@ import {
   waitForSupervisor,
 } from '../lib/addons.mjs';
 import { DSMR_READER, dsmrReaderIsHealthy } from '../lib/dsmr-reader.mjs';
-import { addDiscoveredIntegration, haApi, removeIntegration } from '../lib/homeassistant.mjs';
+import { addDiscoveredIntegration, callWS, haApi, removeIntegration } from '../lib/homeassistant.mjs';
 import { MOSQUITTO, ensureMosquitto, removeMosquitto } from '../lib/mosquitto.mjs';
 import { TIMESCALEDB, ensureTimescaleDb, psql, recreateDatabase } from '../lib/timescaledb.mjs';
 import { REPO_DIR, plugP1Cable, requireVm, waitFor, withServerUnreachable } from '../lib/vm.mjs';
@@ -63,9 +63,15 @@ const setupLog = async () =>
 
 const restart = () => secondsToStart(SLUG, dsmrReaderIsHealthy, { timeout: 600 });
 
-/** A sensor of the DSMR Reader integration as a number, or undefined while it has no value. */
-async function sensor(objectId) {
-  const state = await haApi('get', `/api/states/sensor.${objectId}`);
+/**
+ * A sensor of the DSMR Reader integration as a number, or undefined while it has no value. Looked
+ * up by the end of its unique ID: since Core 2026.12 the entity ID comes from the sensor's name.
+ */
+async function sensor(key) {
+  const entities = await callWS({ type: 'config/entity_registry/list' });
+  const entity = entities.find(({ platform, unique_id: id }) => platform === 'dsmr_reader' && id.endsWith(`-${key}`));
+  if (!entity) return undefined;
+  const state = await haApi('get', `/api/states/${entity.entity_id}`);
   const value = Number(state?.state);
   return Number.isFinite(value) ? value : undefined;
 }
@@ -118,17 +124,18 @@ describe('DSMR Reader with MQTT for Home Assistant', () => {
     assert.equal(result.type, 'create_entry', JSON.stringify(result));
 
     const lastMinute = (field) => Array.from({ length: 60 }, (_, age) => readingAt(now() - age)[field]);
+    // DSMR Reader first sends the messages it queued while it had no broker, so the first values
+    // can be minutes old.
     const power = await waitFor(
-      'the power sensor to show what the meter sent',
+      'the power and energy sensors to show what the meter sent in the last minute',
       async () => {
         const kw = await sensor('dsmr_reading_electricity_currently_delivered');
-        return lastMinute('powerDeliveredKw').includes(kw) && { kw };
+        const kwh = await sensor('dsmr_reading_electricity_delivered_2');
+        return lastMinute('powerDeliveredKw').includes(kw) && lastMinute('deliveredTariff2Kwh').includes(kwh) && { kw };
       },
       { timeout: 120 },
     );
     assert.ok(power.kw > 0);
-    const energy = await sensor('dsmr_reading_electricity_delivered_2');
-    assert.ok(lastMinute('deliveredTariff2Kwh').includes(energy), `${energy} kWh is what the meter sent`);
   });
 
   it('changes nothing on a restart', async () => {

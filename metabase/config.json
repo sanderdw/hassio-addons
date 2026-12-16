@@ -1,6 +1,6 @@
 {
   "name": "Metabase",
-  "version": "1.7.0",
+  "version": "1.7.1",
   "slug": "metabase",
   "description": "Meet the easy, open source way for everyone to ask questions and learn from data.",
   "url": "https://github.com/sanderdw/hassio-addons/blob/main/metabase/README.md",
@@ -10,6 +10,7 @@
     "3000/tcp": null
   },
   "arch": ["aarch64", "amd64"],
+  "supervisor_api_tcp": false,
   "map": [
     {
       "type": "app_config",

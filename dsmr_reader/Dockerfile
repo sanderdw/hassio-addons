@@ -1,5 +1,5 @@
 # https://contributors.home-assistant.io/apps/guides/dockerfile/
-ARG BUILD_FROM=ghcr.io/xirixiz/dsmr-reader-docker:6.2.2
+ARG BUILD_FROM=ghcr.io/xirixiz/dsmr-reader-docker:6.2.3
 FROM ${BUILD_FROM}
 ARG BUILD_ARCH
 ARG BUILD_VERSION
@@ -10,7 +10,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends jq && rm -rf /v
 
 RUN \
     mkdir -p /usr/src/bashio \
-    && curl -L -f -s "https://github.com/hassio-addons/bashio/archive/refs/tags/v0.19.0.tar.gz" \
+    && curl -L -f -s "https://github.com/hassio-addons/bashio/archive/refs/tags/v0.20.0.tar.gz" \
         | tar -xzf - --strip 1 -C /usr/src/bashio \
     && mv /usr/src/bashio/lib /usr/lib/bashio \
     && ln -s /usr/lib/bashio/bashio /usr/bin/bashio \
