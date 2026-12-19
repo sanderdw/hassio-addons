@@ -1,5 +1,5 @@
 # https://contributors.home-assistant.io/apps/guides/dockerfile/
-ARG BUILD_FROM=metabase/metabase:v0.65.5.1
+ARG BUILD_FROM=metabase/metabase:v0.66.2
 FROM ${BUILD_FROM}
 ARG BUILD_ARCH
 ARG BUILD_VERSION

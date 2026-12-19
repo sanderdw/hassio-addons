@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.8.0
+
+- Update to Metabase 0.66.2
+
 ## 1.7.1
 
 - Technical: the app calls Home Assistant's Supervisor on its own Unix socket instead of over the network with a token, and no longer gets that token. Newer Supervisors warn about apps that still use the network, which will stop working in a future release. bashio 0.20.0.

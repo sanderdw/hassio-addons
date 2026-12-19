@@ -50,8 +50,9 @@ Docker with `/dev/kvm` and Node 22 or newer, and nothing else.
    builds it from the working tree and installs it as `local_<slug>`. Then configure and start it
    through the Supervisor API (helpers below) or in Home Assistant at http://127.0.0.1:18123
    (user `e2e`, password `e2e-password`).
-4. Leave the VM running between runs. `./e2e/haos.mjs down` stops it and keeps its disk; `reset`
-   deletes the disk.
+4. Keep the VM running between runs within a task, but always stop it with `./e2e/haos.mjs down`
+   when you are done with it, before you report back. `down` keeps its disk, so the next `up`
+   takes about half a minute; `reset` deletes the disk.
 
 Every add-on has a test file in `e2e/tests/`. A file reinstalls its add-on, stops the add-ons it
 does not need and leaves its own running.
