@@ -1,5 +1,27 @@
 # Changelog
 
+## [0.50.0] - 2026-12-20
+
+### Audio and playback
+- Choose **Local File** or **Radio** from the audio source menu, which also includes Sendspin, System Audio and Microphone. Switch sources without losing your visualizer or settings.
+- Local files play in their original format. VoltViz prepares beat and drum timing on your device and processes long tracks in chunks to use less memory. Seek on the waveform, adjust **Settings → Visual timing** or skip preparation for live analysis.
+- Radio supports direct streams and M3U and PLS playlists. You can save and rename stations on this device.
+- Collapse the Local File, Radio or Sendspin player to a tab showing the current track or station.
+- Sendspin loads when you open the connection dialog. Bare server names now use HTTPS. The add-on’s relative proxy address and explicit HTTP and WebSocket addresses still work.
+- Turn off **Settings → Sendspin artwork** to hide covers in visualizers while keeping them in the player. Uploaded backgrounds stay in place.
+
+### Interface
+- Choose a visualizer before starting playback. To shuffle, select at least two visualizers in the picker, choose an interval and select **Start shuffle**. Stopping shuffle clears the selection and keeps the current scene.
+- **Settings → Camera view** lets you select an angle, hold the current view or return to automatic cuts. VoltViz remembers each scene’s view as you switch or shuffle. Shared links include the view and artwork settings.
+- The Modern skin uses Plus Jakarta Sans and an animated record behind the source chooser. You can pause the record, and it stays still with reduced motion enabled.
+- The phone header groups the source and visualizer controls together. **Hide UI** now hides the version number too.
+
+### Visualizers added or updated
+- **Arc Loom** weaves the waveform into glowing threads, and **Hex Tide** sends ripples across glass columns.
+- Five more scenes join the picker with **Smoke Rings**, **Fault Cathedral**, **Eclipse Rings**, **Pendulum Wave** and **Prism Bloom**.
+- **Cymatics Sand Plate** adds a tongue drum, vinyl record and glass radio dial alongside the violin. **Kintsugi** can show the current Sendspin cover beneath the glaze and gold repairs.
+- **Tesla Coil** keeps your chosen flash colour through drops.
+
 ## [0.40.0] - 2026-12-16
 
 ### Changed
