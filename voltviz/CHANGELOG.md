@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.51.0] - 2026-12-21
+
+- **Sendspin** syncs by default. Adjust device and group volume separately or choose **Visualize only** for silent playback.
+- **Music Assistant 2.11+** connects faster and keeps group queues, covers and favorites in sync.
+- Skip 15 seconds, play a track next, edit the queue or control playback from the lock screen.
+- **VU Meter**, **Data Dashboard** and other visualizers respond better to loud music.
+- **Radio** keeps station names from Webradiostreams.nl playlists.
+
 ## [0.50.0] - 2026-12-20
 
 ### Audio and playback

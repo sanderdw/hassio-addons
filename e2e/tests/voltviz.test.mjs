@@ -36,6 +36,21 @@ const pageIsUp = async () => (await fetch(`${DIRECT_URL}/${SENDSPIN_REDIRECT}`))
 /** The `src` and `href` values of a page. */
 const linksIn = (html) => [...html.matchAll(/(?:src|href)="([^"]*)"/g)].map((match) => match[1]);
 
+/** Only Music Assistant 2.11+ understands VoltViz's first auth frame over ingress. */
+async function assertDiscovery(response) {
+  const musicAssistant = await addonInfo(MUSIC_ASSISTANT.slug);
+  const [major, minor] = musicAssistant.version.split('.').map(Number);
+  assert.match(response.headers.get('cache-control') ?? '', /no-store/);
+  if (major < 2 || (major === 2 && minor < 11)) {
+    assert.equal(response.status, 404, 'older Music Assistant needs the normal Sendspin proxy');
+    return;
+  }
+  assert.equal(response.status, 200);
+  const config = await response.json();
+  assert.deepEqual(config, { ingress_entry: `${musicAssistant.ingress_entry}/` });
+  return config.ingress_entry;
+}
+
 /**
  * Says hello to a Sendspin server as a client that only wants metadata, and returns the
  * server's first message.
@@ -53,6 +68,10 @@ function sendspinHello(url, options) {
       device_info: { product_name: 'e2e test', manufacturer: 'e2e', software_version: 'e2e' },
     },
   };
+  return firstReply(url, hello, options);
+}
+
+function firstReply(url, message, options) {
   return new Promise((resolve, reject) => {
     const socket = new WebSocket(url, options);
     const fail = (reason) => {
@@ -61,7 +80,7 @@ function sendspinHello(url, options) {
       reject(new Error(`Sendspin on ${url}: ${reason}`));
     };
     const timer = setTimeout(() => fail('no answer in 10 seconds'), 10_000);
-    socket.addEventListener('open', () => socket.send(JSON.stringify(hello)));
+    socket.addEventListener('open', () => socket.send(JSON.stringify(message)));
     socket.addEventListener('error', () => fail('the connection failed'));
     socket.addEventListener('close', () => fail('the connection closed without an answer'));
     socket.addEventListener('message', (event) => {
@@ -142,11 +161,9 @@ describe('VoltViz add-on', () => {
       assert.match(answer.payload.name, /Music Assistant/);
     });
 
-    it("tells the app Music Assistant's ingress entry", async () => {
-      const response = await fetch(`${DIRECT_URL}/ma-config.json`);
-      assert.equal(response.status, 200);
-      const musicAssistant = await addonInfo(MUSIC_ASSISTANT.slug);
-      assert.deepEqual(await response.json(), { ingress_entry: `${musicAssistant.ingress_entry}/` });
+    it('serves version-aware Music Assistant discovery without redirecting', async () => {
+      const response = await fetch(`${DIRECT_URL}/ma-config.json`, { redirect: 'manual' });
+      await assertDiscovery(response);
     });
   });
 
@@ -195,6 +212,19 @@ describe('VoltViz add-on', () => {
       assert.match(asset.headers.get('content-type'), /javascript/);
     });
 
+    it('only advertises Music Assistant ingress if it accepts the player auth message', async () => {
+      const response = await ingress('ma-config.json', { redirect: 'manual' });
+      const entry = await assertDiscovery(response);
+      if (!entry) return;
+      const { session } = await callWS({ type: 'supervisor/api', endpoint: '/ingress/session', method: 'post' });
+      const answer = await firstReply(
+        `${toWebSocket(HA_URL)}${entry}sendspin`,
+        { type: 'auth', ingress_client_key: crypto.randomUUID().replaceAll('-', '') },
+        { headers: { Cookie: `ingress_session=${session}` } },
+      );
+      assert.equal(answer.type, 'auth_ok');
+    });
+
     it('proxies Sendspin to Music Assistant', async () => {
       const { session } = await callWS({ type: 'supervisor/api', endpoint: '/ingress/session', method: 'post' });
       const answer = await sendspinHello(`${toWebSocket(HA_URL)}${info.ingress_url}sendspin-proxy/sendspin`, {
@@ -218,14 +248,26 @@ describe('VoltViz add-on', () => {
     });
   });
 
-  describe('with an empty Sendspin URL', () => {
+  describe('with a custom or empty Sendspin URL', () => {
     after(async () => {
       // Back to the default options, for a look at the add-on after the tests.
       await configureAddon(SLUG, { options: config.options });
       await secondsToStart(SLUG, pageIsUp, { timeout: 120 });
     });
 
-    it('serves the app without a Sendspin proxy', async () => {
+    it('keeps an explicit Sendspin host separate from local Music Assistant discovery', async () => {
+      // Use the VM's running server by IP as a stand-in for an external server.
+      const { ip_address: host } = await addonInfo(MUSIC_ASSISTANT.slug);
+      await configureAddon(SLUG, { options: { SENDSPIN_URL: `http://${host}:8927/` } });
+      await secondsToStart(SLUG, pageIsUp, { timeout: 120 });
+      const maConfig = await fetch(`${DIRECT_URL}/ma-config.json`, { redirect: 'manual' });
+      assert.equal(maConfig.status, 404);
+      assert.match(maConfig.headers.get('cache-control') ?? '', /no-store/);
+      const answer = await sendspinHello(`${toWebSocket(DIRECT_URL)}/sendspin-proxy/sendspin`);
+      assert.equal(answer.type, 'server/hello');
+    });
+
+    it('disables the Sendspin proxy independently of Music Assistant discovery', async () => {
       // Leaving the option out brings its default back; an empty value switches the proxy off.
       await configureAddon(SLUG, { options: { SENDSPIN_URL: '' } });
       await secondsToStart(SLUG, pageIsUp, { timeout: 120 });
@@ -234,6 +276,8 @@ describe('VoltViz add-on', () => {
         sendspinHello(`${toWebSocket(DIRECT_URL)}/sendspin-proxy/sendspin`),
         /the connection failed|closed without an answer/,
       );
+      const maConfig = await fetch(`${DIRECT_URL}/ma-config.json`, { redirect: 'manual' });
+      await assertDiscovery(maConfig);
     });
   });
 });

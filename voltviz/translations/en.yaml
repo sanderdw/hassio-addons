@@ -2,9 +2,8 @@ configuration:
   SENDSPIN_URL:
     name: Sendspin URL
     description: >-
-      Internal address of Music Assistant's Sendspin server, for example
-      http://d5369777-music-assistant:8927. VoltViz proxies it through Ingress at
-      ./sendspin-proxy/, so it also works over HTTPS and away from home. Leave it
-      empty to connect to Sendspin from the browser instead.
+      Keep the default for Music Assistant or enter another Sendspin server's
+      internal address. Leave empty to disable the add-on proxy. Home Assistant
+      can still connect VoltViz to Music Assistant 2.11 or later.
 network:
   80/tcp: Web UI port (direct access, not needed when using Ingress)
