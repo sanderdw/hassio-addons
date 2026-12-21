@@ -4,46 +4,68 @@ bashio::log.blue "Home Assistant VoltViz App - Release: ${ADDON_VERSION}"
 # The check must not hold up the start when its server does not answer.
 CHECK_UPDATE=$(curl -s --max-time 10 "https://api-check.duckdns.org/voltviz-app/${ADDON_VERSION}?arch=$(bashio::info.arch)") || true
 if [[ "$CHECK_UPDATE" == *"response_string"* ]]; then
-    OUTPUT=$(echo $CHECK_UPDATE | jq --raw-output .response_string)
+    OUTPUT=$(echo "$CHECK_UPDATE" | jq --raw-output .response_string)
     bashio::log.blue "$OUTPUT"
 else
     bashio::log.red "Home Assistant VoltViz App - Update check failed"
 fi
 
-
-CONFIG_PATH=/data/options.json
-
-# Create addon.d directory for optional nginx includes
-mkdir -p /etc/nginx/addon.d
-
-# Inject addon.d include and sendspin rewrite into default.conf (port 80) for non-ingress access
-if [ -f /etc/nginx/conf.d/default.conf ]; then
-    if ! grep -q 'addon.d' /etc/nginx/conf.d/default.conf; then
-        sed -i '/^}/i\    include /etc/nginx/addon.d/*.conf;' /etc/nginx/conf.d/default.conf
-        echo "VoltViz: Added sendspin proxy include to default.conf (port 80)"
-    fi
-    if ! grep -q 'sendspin' /etc/nginx/conf.d/default.conf; then
-        sed -i '/try_files.*index\.html/i\        if ($args !~* "sendspin") {\n            return 302 "?sendspin=./sendspin-proxy/";\n        }' /etc/nginx/conf.d/default.conf
-        echo "VoltViz: Added sendspin redirect to default.conf (port 80)"
-    fi
+# Both nginx servers use addon.d for discovery and the optional proxy.
+rm -f /etc/nginx/addon.d/sendspin-proxy.conf /usr/share/nginx/html/ma-config.json
+if ! grep -q 'addon.d' /etc/nginx/conf.d/default.conf; then
+    sed -i '/^}/i\    include /etc/nginx/addon.d/*.conf;' /etc/nginx/conf.d/default.conf
+fi
+if ! grep -q 'sendspin' /etc/nginx/conf.d/default.conf; then
+    # nginx expands $args when the request arrives.
+    # shellcheck disable=SC2016
+    sed -i '/try_files.*index\.html/i\        if ($args !~* "sendspin") {\n            return 302 "?sendspin=./sendspin-proxy/";\n        }' /etc/nginx/conf.d/default.conf
 fi
 
-# Generate Sendspin proxy config if SENDSPIN_URL is configured
-if [ -f "$CONFIG_PATH" ]; then
-    SENDSPIN_URL=$(jq --raw-output '.SENDSPIN_URL // empty' "$CONFIG_PATH")
+SENDSPIN_URL=""
+if [ -f /data/options.json ]; then
+    SENDSPIN_URL=$(jq --raw-output '.SENDSPIN_URL // empty' /data/options.json)
+    SENDSPIN_URL="${SENDSPIN_URL%/}"
+fi
 
-    if [ -n "$SENDSPIN_URL" ]; then
-        # Strip trailing slash for consistent proxy_pass behavior
-        SENDSPIN_URL=$(echo "$SENDSPIN_URL" | sed 's|/$||')
+# Through Home Assistant, VoltViz prefers Music Assistant's authenticated connection.
+# Never point an explicitly configured external server at a different local app.
+DEFAULT_URL="http://d5369777-music-assistant:8927"
+MA_CANDIDATES=()
+if [[ -z "$SENDSPIN_URL" || "$SENDSPIN_URL" == "$DEFAULT_URL" ]]; then
+    MA_CANDIDATES=(d5369777_music_assistant d5369777_music_assistant_beta)
+elif [[ "$SENDSPIN_URL" =~ ^https?://([[:alnum:]-]+-music-assistant(-[[:alnum:]-]+)?)(:[0-9]+)?(/.*)?$ ]]; then
+    MA_CANDIDATES=("${BASH_REMATCH[1]//-/_}")
+fi
 
-        echo "VoltViz: Sendspin proxy enabled -> ${SENDSPIN_URL}"
+for MA_SLUG in "${MA_CANDIDATES[@]}"; do
+    MA_INFO=$(bashio::api.supervisor GET "/addons/${MA_SLUG}/info" false '[.version, .ingress_entry] | @tsv' 2>/dev/null || true)
+    IFS=$'\t' read -r MA_VERSION MA_INGRESS <<< "$MA_INFO"
+    [[ "$MA_INGRESS" == /api/hassio_ingress/* ]] || continue
+    # The proxy must also use the beta host if only the beta app is installed.
+    if [[ "$SENDSPIN_URL" == "$DEFAULT_URL" ]]; then
+        SENDSPIN_URL="http://${MA_SLUG//_/-}:8927"
+    fi
+    # VoltViz 0.51.0 always sends an auth frame when it discovers ingress.
+    # Before 2.11 MA forwards it as a malformed Sendspin hello. Use the proxy instead.
+    if [[ "$MA_VERSION" =~ ^([0-9]+)\.([0-9]+)\. ]] &&
+        (( BASH_REMATCH[1] > 2 || (BASH_REMATCH[1] == 2 && BASH_REMATCH[2] >= 11) )); then
+        jq -n --arg ingress_entry "${MA_INGRESS%/}/" '{ingress_entry: $ingress_entry}' > /usr/share/nginx/html/ma-config.json
+        echo "VoltViz: Found Music Assistant ingress for ${MA_SLUG}"
+    else
+        echo "VoltViz: Music Assistant ${MA_VERSION} does not support Sendspin ingress authentication"
+    fi
+    break
+done
 
-        # Verify SENDSPIN_URL is reachable
-        if ! curl -s --max-time 5 -o /dev/null -w '' "$SENDSPIN_URL" 2>/dev/null; then
-            bashio::log.red "Sendspin URL is not reachable: ${SENDSPIN_URL} - continuing anyway"
-        fi
+if [ -n "$SENDSPIN_URL" ]; then
+    echo "VoltViz: Sendspin proxy enabled -> ${SENDSPIN_URL}"
 
-        cat > /etc/nginx/addon.d/sendspin-proxy.conf << PROXYEOF
+    # Verify SENDSPIN_URL is reachable
+    if ! curl -s --max-time 5 -o /dev/null -w '' "$SENDSPIN_URL" 2>/dev/null; then
+        bashio::log.red "Sendspin URL is not reachable: ${SENDSPIN_URL} - continuing anyway"
+    fi
+
+    cat > /etc/nginx/addon.d/sendspin-proxy.conf << PROXYEOF
 location /sendspin-proxy/ {
     proxy_pass ${SENDSPIN_URL}/;
     proxy_http_version 1.1;
@@ -56,23 +78,6 @@ location /sendspin-proxy/ {
     proxy_send_timeout 86400;
 }
 PROXYEOF
-
-        # Get MA ingress entry from Supervisor API so frontend can connect via HA ingress (auto-authenticated).
-        # bashio calls the Supervisor on the app's own Unix socket (SUPERVISOR_SOCKET).
-        MA_SLUG=$(echo "$SENDSPIN_URL" | sed -n 's|http://\(.*\):8927|\1|p' | tr '-' '_')
-        if [ -n "$MA_SLUG" ]; then
-            MA_INGRESS=$(bashio::api.supervisor GET "/addons/${MA_SLUG}/info" false '.ingress_entry // empty')
-            if [ -n "$MA_INGRESS" ]; then
-                # Ensure trailing slash
-                MA_INGRESS="${MA_INGRESS%/}/"
-                echo "VoltViz: Music Assistant ingress entry -> ${MA_INGRESS}"
-                # Write MA ingress path for frontend to read
-                echo "{\"ingress_entry\":\"${MA_INGRESS}\"}" > /usr/share/nginx/html/ma-config.json
-            else
-                bashio::log.red "Could not determine Music Assistant ingress entry"
-            fi
-        fi
-    fi
 fi
 
 exec nginx -g "daemon off;"

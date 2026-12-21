@@ -12,18 +12,18 @@ image serving the VoltViz single-page app):
 
 ```mermaid
 flowchart LR
-    upstream["ghcr.io/sanderdw/voltviz:VERSION<br/>nginx + VoltViz SPA"]
+    upstream["ghcr.io/sanderdw/voltviz:VERSION-ha<br/>nginx + VoltViz SPA"]
     subgraph app["VoltViz app image"]
         direction TB
         rootfs["rootfs/ingress.conf<br/>(port 8099 server)"]
         run["run.sh<br/>(entrypoint)"]
     end
-    upstream -->|"FROM (BASE_IMAGE)"| app
-    app -->|"published as"| out["ghcr.io/sanderdw/hassio-addons/<br/>ha-voltviz-ARCH"]
+    upstream -->|"FROM"| app
+    app -->|"published as"| out["ghcr.io/sanderdw/hassio-addons/<br/>ha-voltviz"]
 ```
 
-The base image tag is pinned in `.github/workflows/voltviz.yml` and matches
-`version` in `config.json`.
+The Dockerfile uses the version from `config.json` with the `-ha` suffix to
+select the visualizer image without the standalone Studio.
 
 ## Access modes
 
@@ -51,6 +51,7 @@ flowchart TB
 
     ui -->|"HTTPS, via HA"| ingress
     ingress -->|":8099"| ing
+    ingress -->|"Music Assistant 2.11 /ws and /sendspin"| ma
     ui -->|"HTTP, direct"| def
     ing --> spa
     def --> spa
@@ -74,9 +75,8 @@ flowchart TB
 
 ### Direct access (port 80 inside the container, host port 8099)
 
-- The upstream `default.conf` already serves the SPA on port 80. `config.json`
-  maps it with `"ports": {"80/tcp": 8099}` and `"webui": "http://[HOST]:[PORT:80]"`
-  enables the **OPEN WEB UI** button.
+- The upstream `default.conf` serves the SPA on port 80. The host port is off
+  by default. The examples here use 8099.
 - `run.sh` patches `default.conf` at startup (see below) so the proxy and the
   Sendspin pre-fill also work on this port.
 - The port mapping can be changed or disabled in the app's Network settings.
@@ -91,8 +91,9 @@ voltviz/
 ├── CHANGELOG.md
 ├── README.md
 ├── docs/                                # This document and the development story
-└── rootfs/etc/nginx/conf.d/
-    └── ingress.conf                     # Nginx server for HA Ingress (port 8099)
+└── rootfs/etc/nginx/
+    ├── addon.d/ma-config.conf           # Discovery route for both servers
+    └── conf.d/ingress.conf              # Nginx server for HA Ingress (port 8099)
 ```
 
 ## Startup sequence
@@ -102,16 +103,18 @@ voltviz/
 ```mermaid
 flowchart TD
     start(["Container start"]) --> log["Log app version"]
-    log --> mk["mkdir /etc/nginx/addon.d"]
+    log --> mk["Remove old discovery and proxy files"]
     mk --> inject["Patch default.conf (port 80, once):<br/>include addon.d/*.conf<br/>+ ?sendspin= redirect"]
-    inject --> has{"SENDSPIN_URL set?"}
+    inject --> slug{"Default, empty or Music Assistant app URL?"}
+    slug -- yes --> api["Look up ingress_entry via the Supervisor socket"]
+    api --> found{"Found Music Assistant 2.11 or later?"}
+    found -- yes --> json["Write html/ma-config.json"]
+    json --> has{"SENDSPIN_URL set?"}
+    found -- no --> has
+    slug -- no --> has
     has -- no --> nginx
     has -- yes --> conf["Write addon.d/sendspin-proxy.conf"]
-    conf --> slug{"MA slug<br/>in SENDSPIN_URL?"}
-    slug -- no --> nginx
-    slug -- yes --> api["Supervisor API (Unix socket):<br/>get MA ingress_entry"]
-    api --> json["Write html/ma-config.json"]
-    json --> nginx(["exec nginx"])
+    conf --> nginx(["exec nginx"])
 ```
 
 ## Sendspin proxy
@@ -125,8 +128,13 @@ blocks WebSocket connections to a plain **HTTP** server on the local network
 
 ### The solution
 
-nginx proxies Sendspin traffic server-side, so the browser only talks to the
-same origin:
+Inside Home Assistant, VoltViz reads `ma-config.json` and tries Music Assistant's
+authenticated Sendspin endpoint first. Both nginx servers serve the file without
+redirecting or caching it and return 404 if discovery found no compatible app.
+Before 2.11, Music Assistant forwards the initial authentication message to
+Sendspin as a malformed handshake, so the add-on omits the discovery file.
+An external Sendspin host skips local discovery. The direct port and older Music
+Assistant versions use the add-on proxy shown below.
 
 ```mermaid
 sequenceDiagram
@@ -177,8 +185,8 @@ this app used to apply was removed in 0.15.0.
 
 ## Auto-unhide player
 
-Music Assistant hides new players by default. When `SENDSPIN_URL` points at a
-Music Assistant app, `run.sh` looks up its Ingress entry through the Supervisor
+Music Assistant hides new players by default. For Music Assistant 2.11 or later,
+`run.sh` looks up its Ingress entry through the Supervisor
 API and writes it to `/usr/share/nginx/html/ma-config.json`. The frontend reads
 that file and unhides the VoltViz player through Music Assistant's Ingress
 (already authenticated by Home Assistant). See
@@ -199,9 +207,8 @@ that file and unhides the VoltViz player through Music Assistant's Ingress
 | `ingress` | `true` | Enable HA Ingress |
 | `ingress_stream` | `true` | WebSocket streaming through Ingress |
 | `webui` | `http://[HOST]:[PORT:80]` | **OPEN WEB UI** button for direct access |
-| `ports` | `{"80/tcp": 8099}` | Container port 80 on host port 8099 |
+| `ports` | `{"80/tcp": null}` | Direct access disabled by default |
 | `hassio_api` | `true` | Supervisor API access (Music Assistant ingress lookup) |
-| `init` | `false` | The VoltViz image has its own CMD (nginx) |
 
 ### User setup
 

@@ -34,23 +34,27 @@ until you set it.
 
 VoltViz supports [Music Assistant](https://music-assistant.io/) through [Sendspin](https://www.sendspin-audio.com/).
 
-### Server-side proxy (recommended)
+### Using Music Assistant in Home Assistant
 
-By default, VoltViz connects to Sendspin directly from the browser. This only works on internal networks without HTTPS (due to mixed content restrictions). To solve this, the app can proxy Sendspin through the server side:
+Open VoltViz from the sidebar, keep `./sendspin-proxy/` in the Sendspin dialog and
+select **Connect**. VoltViz looks for the stable Music Assistant app first, then the
+beta. With Music Assistant 2.11 or later it uses your Home Assistant session for
+playback, queue controls and favorites. Earlier versions use the Sendspin proxy
+for playback only. After upgrading Music Assistant, restart VoltViz to enable
+the extra controls.
 
-1. In the app **Configuration** tab, set **Sendspin URL** (`SENDSPIN_URL`) to your Music Assistant's internal address:
-   ```
-   http://d5369777-music-assistant:8927
-   ```
-2. Restart the app
-3. Open VoltViz and click the Sendspin button
-4. Enter `./sendspin-proxy/` as the server URL and click Connect
+Select **Visualize only** for a silent screen. The volume slider controls this
+device. Open the speaker button for group volume, speaker delay and **Keep screen awake**.
 
-This routes all Sendspin traffic (including WebSocket) through HA Ingress, so it works over HTTPS without direct network access to the Music Assistant server.
+### Using a different server
 
-You can also bookmark it by appending `?sendspin=./sendspin-proxy/` to the VoltViz URL — the connection dialog will open automatically with the URL pre-filled.
+Set **Sendspin URL** to the server's internal HTTP or HTTPS address and restart
+VoltViz. Keep `./sendspin-proxy/` in the browser so the add-on makes the connection.
+An external address takes precedence over local Music Assistant discovery.
 
-With `SENDSPIN_URL` pointing at the Music Assistant app (the default) and VoltViz opened from the Home Assistant sidebar, the playback bar also gets Music Assistant's queue, a **Start** list with your playlists, recently played and search for when nothing is queued, and a favorite button.
+Leave **Sendspin URL** empty to disable the add-on proxy. Music Assistant 2.11
+or later still works through Home Assistant. For direct access without a Home Assistant
+session, enter a server address in the browser.
 
 ### Direct connection
 
