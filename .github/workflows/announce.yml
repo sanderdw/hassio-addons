@@ -1,0 +1,76 @@
+name: Announce
+
+# Posts announcements/<app>/<version>.md on the Home Assistant forum once that version is
+# published. A pull request shows what would be posted. See "Release announcements" in AGENTS.md.
+on:
+  workflow_run:
+    workflows: ['VoltViz', 'DSMR Reader', 'Metabase', 'DSMR Datalogger']
+    types: [completed]
+    branches: [main]
+  pull_request:
+    paths:
+      - 'announcements/**'
+      - .github/workflows/announce.yml
+  workflow_dispatch:
+    inputs:
+      app:
+        description: App
+        type: choice
+        options: ['VoltViz', 'DSMR Reader', 'Metabase', 'DSMR Datalogger']
+        required: true
+      dry_run:
+        description: Only show what would be posted
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+jobs:
+  preview:
+    name: Dry run
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Show what would be posted
+        run: node announcements/announce.mjs --dry-run
+
+  announce:
+    name: Announce
+    # A push to main is a release. A failed build has no image to announce.
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event_name == 'workflow_run' &&
+      github.event.workflow_run.conclusion == 'success' &&
+      github.event.workflow_run.event == 'push' &&
+      github.event.workflow_run.head_repository.full_name == github.repository)
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    # Holds the forum's API key, and only allows main.
+    environment: forum
+    # One at a time per app, so two runs cannot both post the same version.
+    concurrency:
+      group: announce-${{ inputs.app || github.event.workflow_run.name }}
+      cancel-in-progress: false
+    steps:
+      - name: Checkout the released commit
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+      - name: Post on the forum
+        env:
+          APP: ${{ inputs.app || github.event.workflow_run.name }}
+          DISCOURSE_USER_API_KEY: ${{ secrets.DISCOURSE_USER_API_KEY }}
+          DRY_RUN: ${{ inputs.dry_run }}
+        run: |
+          if [[ "$DRY_RUN" == "true" ]]; then
+            node announcements/announce.mjs --dry-run "$APP"
+          else
+            node announcements/announce.mjs "$APP"
+          fi

@@ -132,10 +132,14 @@ The DSMR Reader test builds the add-on from the new base image in the working tr
 - Then follow "Before a release" under End-to-end tests in `AGENTS.md`.
 
 ### 7. Commit, Push and Open Pull Request
+Write the forum post `announcements/dsmr_reader/{NEW_ADDON_VERSION}.md` when users notice this release, as
+"Release announcements" in `AGENTS.md` describes, and check it with
+`node announcements/announce.mjs --dry-run "DSMR Reader"`. Say in the PR body whether the merge posts it.
+
 Only publish when the user asked for a release or PR in this request (invoking this skill by name counts). If they only asked to check or prepare the update, stop after step 6 and summarize the diff and the test results.
 - Stage every changed file and commit:
   ```
-  git add dsmr_reader/
+  git add dsmr_reader/ announcements/dsmr_reader/
   git status --short   # confirm only intended files are staged
   git commit -m "DSMR Reader {NEW_ADDON_VERSION} (upstream {NEW_IMAGE_VERSION})"
   ```
