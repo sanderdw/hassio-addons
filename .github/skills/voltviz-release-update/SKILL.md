@@ -89,8 +89,12 @@ The test builds the add-on from the working tree, so it runs the new upstream im
    - Then follow "Before a release" under End-to-end tests in `AGENTS.md`.
 
 ### 7. Commit, Push and Open Pull Request
+Write the forum post `announcements/voltviz/{VERSION}.md` when users notice this release, as
+"Release announcements" in `AGENTS.md` describes, and check it with
+`node announcements/announce.mjs --dry-run "VoltViz"`. Say in the PR body whether the merge posts it.
+
 Only publish when the user asked for a release or PR in this request (invoking this skill by name counts). If they only asked to check or prepare the update, stop after step 6 and summarize the diff and the test results.
-   - Stage changes: `git add voltviz/config.json voltviz/CHANGELOG.md`
+   - Stage changes: `git add voltviz/config.json voltviz/CHANGELOG.md`, and the announcement if there is one
    - Commit with message (subject example: `chore: update voltviz to 0.22.2`):
      ```
      chore: update voltviz to {VERSION}
@@ -120,7 +124,7 @@ Only publish when the user asked for a release or PR in this request (invoking t
 - The target version exists as a tag on GHCR for `linux/amd64` and `linux/arm64`.
 - Branch `voltviz-{VERSION}` created from `origin/main`.
 - `e2e/tests/voltviz.test.mjs` passes, or the user agreed to publish without it.
-- If published: both files (config, changelog) committed together in one atomic commit with subject `chore: update voltviz to {VERSION}`, branch pushed, and PR opened to `main` with descriptive body linking upstream changes.
+- If published: the files (config, changelog, and the announcement if there is one) committed together in one atomic commit with subject `chore: update voltviz to {VERSION}`, branch pushed, and PR opened to `main` with descriptive body linking upstream changes.
 
 ## Example Prompt
 ```

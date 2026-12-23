@@ -104,6 +104,9 @@ Provide:
 
 8. Publish the release when requested.
    - Only publish when the user asked for a release or PR in this request (invoking this skill by name counts). Otherwise stop after step 7 and summarize the diff and the test results.
+   - Write the forum post `announcements/metabase/{addon_version}.md` when users notice this release,
+     as "Release announcements" in `AGENTS.md` describes, and check it with
+     `node announcements/announce.mjs --dry-run Metabase`. Say in the PR body whether the merge posts it.
    - Commit the release update as a single atomic commit, e.g. `Metabase {addon_version} (upstream {metabase_version})`.
    - Push the branch (`git push -u origin metabase-{addon_version}`) and open a pull request against `main` titled `Metabase {addon_version}`.
 

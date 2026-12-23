@@ -180,6 +180,36 @@ integration), `timescaledb.mjs`, `dsmr-reader.mjs`, `music-assistant.mjs` and `m
 - `newestReadingAge()` and other database checks need the add-on's tables: wait for the add-on to
   be ready before the first query.
 
+## Release announcements
+
+`announcements/<app directory>/<version>.md` is the post for the app's thread on the Home Assistant
+forum. After a release is merged, the workflow "Announce" waits for the app's workflow on `main` and
+posts the file as `sanderdw`. Merging the PR approves the text. No file for the version in
+`config.json` means no post.
+
+- Write one when a release has something users notice or must do: new features or visualizers, a
+  fix they ran into, a changed default. Skip releases with only small fixes or dependencies; the
+  next announcement covers them.
+- Cover everything since the previous announcement, not only the last version. The newest file in
+  the app's directory is that one, unless the thread has a newer post.
+- First line: `**{date}: VoltViz v0.53.0**`. The script fills in the date. The app's own version
+  comes first, and the upstream version may follow: `**{date}: Metabase App v1.9.0, Metabase 0.67.1**`.
+- Write for users. What they must do before or after the update comes first. Say what they see or
+  can do, not how it works: no internals, dependencies, measurements or developer fixes. End with a
+  link to the full changelog. Follow the existing files.
+- An image, such as a collage of new visualizers, goes next to the file as
+  `announcements/voltviz/0.53.0.jpg`, with
+  `![New visualizers](https://raw.githubusercontent.com/sanderdw/hassio-addons/main/announcements/voltviz/0.53.0.jpg)`
+  in the text. VoltViz has a preview of every visualizer in `src/images/previews/`.
+- Check that instructions work from the version people have now, not only from the last release.
+- Show what would be posted with `node announcements/announce.mjs --dry-run`. A PR that changes
+  `announcements/` does this too; the text is in the summary of its "Dry run" job.
+- A failed post does not affect the release. Rerun the failed job, or run "Announce" by hand with
+  **dry_run** off. A version that is already in the thread is never posted twice.
+- The API key is the secret `DISCOURSE_USER_API_KEY` of the GitHub environment `forum`, which only
+  allows `main`, and is in `.env` for local use. It can post, edit and delete as the user: never
+  print it, and never post without `--dry-run` from this machine unless the user asks for it.
+
 ## Metabase through ingress
 
 `metabase/rootfs/etc/nginx/` serves Metabase on ingress port 8099; Metabase's own port 3000 is
