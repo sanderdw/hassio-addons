@@ -206,6 +206,10 @@ posts the file as `sanderdw`. Merging the PR approves the text. No file for the 
   `announcements/` does this too; the text is in the summary of its "Dry run" job.
 - A failed post does not affect the release. Rerun the failed job, or run "Announce" by hand with
   **dry_run** off. A version that is already in the thread is never posted twice.
+- `HTTP 403` with "Just a moment..." is the forum's Cloudflare bot check, which blocks some of
+  GitHub's servers. Rerun the job once; it gets another server. If that fails too, ask the user to
+  post from this machine: on an up-to-date `main`, `set -a; . ./.env; set +a`, then
+  `node announcements/announce.mjs <app>`. Do not work around the check.
 - The API key is the secret `DISCOURSE_USER_API_KEY` of the GitHub environment `forum`, which only
   allows `main`, and is in `.env` for local use. It can post, edit and delete as the user: never
   print it, and never post without `--dry-run` from this machine unless the user asks for it.
