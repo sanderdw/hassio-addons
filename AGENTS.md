@@ -204,6 +204,7 @@ posts the file as `sanderdw`. Merging the PR approves the text. No file for the 
 - Check that instructions work from the version people have now, not only from the last release.
 - Show what would be posted with `node announcements/announce.mjs --dry-run`. A PR that changes
   `announcements/` does this too; the text is in the summary of its "Dry run" job.
+- After the merge, check that the run of "Announce" succeeded, and give the user the link to the post.
 - A failed post does not affect the release. Rerun the failed job, or run "Announce" by hand with
   **dry_run** off. A version that is already in the thread is never posted twice.
 - `HTTP 403` with "Just a moment..." is the forum's Cloudflare bot check, which blocks some of
@@ -252,12 +253,14 @@ ingress on port 18123. Use a separate browser context for each, or the result is
   `~/git_personal/voltviz` (github.com/sanderdw/voltviz). Make feature and UI changes there.
 - `voltviz/` here only wraps `ghcr.io/sanderdw/voltviz:<version>`. `run.sh` sets up the Sendspin
   proxy (`./sendspin-proxy/`) and writes `ma-config.json` (Music Assistant's ingress entry).
-- Version branches: upstream `X.Y.Z` publishes `ghcr.io/sanderdw/voltviz:X.Y.Z` (workflows "CI" and
-  "Build and Publish Docker Image"). Here `voltviz-X.Y.Z` publishes the Cosign-signed
-  `ghcr.io/sanderdw/hassio-addons/ha-voltviz:X.Y.Z` (multi-arch; per-arch `{arch}-ha-voltviz`) with
-  Home Assistant's builder actions (workflow "VoltViz"). The base image is
-  `ghcr.io/sanderdw/voltviz:<config.json version>`. On `main` the workflow skips versions that already
-  exist, so only version branches (re)publish.
+- Upstream's workflow "CI" publishes the images. A push to `main` with a new `package.json` version
+  releases it: `ghcr.io/sanderdw/voltviz:X.Y.Z`, `X.Y.Z-ha` and a GitHub release. Those tags never
+  change afterwards. Version branch `X.Y.Z` publishes only the release candidates `X.Y.Z-rc` and
+  `X.Y.Z-rc-ha`.
+- Here `voltviz-X.Y.Z` publishes the Cosign-signed `ghcr.io/sanderdw/hassio-addons/ha-voltviz:X.Y.Z`
+  (multi-arch; per-arch `{arch}-ha-voltviz`) with Home Assistant's builder actions (workflow
+  "VoltViz"). The base image is `ghcr.io/sanderdw/voltviz:<config.json version>-ha`. On `main` the
+  workflow skips versions that already exist, so only version branches (re)publish.
 
 ## VoltViz fix-and-verify loop
 
