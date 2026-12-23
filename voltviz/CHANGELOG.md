@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.52.0] - 2026-12-23
+
+- Choose the look, colors and figures of many visualizers in **Settings**. Uploading your own image or logo has moved there too.
+- Seven new visualizers:
+  - **Ferrofluid**: glossy magnetic liquid rises in spikes to the music and falls flat on a drop.
+  - **Nixie Clock**: glowing neon tubes show the time, dance to the music and spell the title of a new song.
+  - **VU Meter 3D**: two glowing VU meters behind glass.
+  - **Split Flap**: a rattling departure board that announces your track.
+  - **Ink Marbling**: kicks drop ink on water, and every song leaves its own pattern.
+  - **Event Horizon**: a burning black hole that bends space on every kick.
+  - **Code Rain**: glowing code falls onto black water and freezes in mid-air on a drop.
+
 ## [0.51.0] - 2026-12-21
 
 - **Sendspin** syncs by default. Adjust device and group volume separately or choose **Visualize only** for silent playback.
