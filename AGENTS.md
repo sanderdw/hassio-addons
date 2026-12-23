@@ -277,18 +277,30 @@ ingress on port 18123. Use a separate browser context for each, or the result is
    `npm run build`. Then run `grep -r __voltvizSendspin dist/`: it must find nothing. Check
    visually with the chrome-devtools browser against `npx vite --port 3200`, in all four skins
    (`?skin=`) and at phone width.
-4. **Changelogs.** Add the change to the upstream `CHANGELOG.md` entry for the version in
-   progress. Add it in user-facing words to `voltviz/CHANGELOG.md` here.
-5. **Ask**, then commit and push the upstream version branch. Wait for both upstream workflows:
-   `gh run list --branch X.Y.Z`, then `gh run watch <id> --exit-status`.
-6. **Rebuild the add-on image.** Run `gh run rerun <id>` on the latest "VoltViz" run of
-   `voltviz-X.Y.Z` here and watch it. An upstream push alone does not rebuild it, and the local
-   add-on pulls that image (`build: false`).
-7. **Reinstall the local add-on** through the Supervisor API (snippet below). Restore boot, sidebar
-   and options; the ingress URL changes. Then check that the served `assets/index-*.js` changed.
+4. **Version and changelogs.** A released version never changes, so a fix goes in the next version:
+   work on upstream's version branch `X.Y.Z` with that version in `package.json`. Add the change to
+   the upstream `CHANGELOG.md` entry for that version. The release skill copies it to
+   `voltviz/CHANGELOG.md` here.
+5. **Ask**, then commit and push the upstream version branch. Wait for its workflow "CI"
+   (`gh run list -R sanderdw/voltviz --branch X.Y.Z`, then `gh run watch <id> --exit-status`). It
+   publishes the candidate `ghcr.io/sanderdw/voltviz:X.Y.Z-rc-ha`.
+6. **Build the add-on's candidate.**
+   - First round: create `voltviz-X.Y.Z-rc` from `origin/main`, set `version` in
+     `voltviz/config.json` to `X.Y.Z-rc`, run `e2e/tests/voltviz.test.mjs`, then commit and push.
+     The workflow "VoltViz" publishes `ha-voltviz:X.Y.Z-rc` and leaves `latest` alone.
+   - Next rounds: run `gh run rerun <id>` on the latest "VoltViz" run of that branch and watch it.
+     An upstream push alone does not rebuild the add-on.
+   - Never merge this branch: `main` would offer the candidate to every user.
+7. **Install the candidate** in Home Assistant from that branch (snippet below). It is a separate
+   app next to the released VoltViz, which keeps running with its own settings. In the next rounds
+   reinstall it: the version stays the same, and a restart keeps the old image. Then check that the
+   served `assets/index-*.js` changed.
 8. **Live check** the fix on the real instance, then clean up: stop playback, close test pages.
 9. **Report** what changed, what was verified live, and what was not. Tell the user to reload
-   VoltViz, since the reinstall restarted it.
+   VoltViz, since a reinstall restarts it.
+10. **Release** when the user asks for it: merge upstream's version branch, which publishes `X.Y.Z`,
+    then follow the skill `voltviz-release-update`. Afterwards uninstall the candidate, remove its
+    repository and delete the branch `voltviz-X.Y.Z-rc`.
 
 ## Live checks (chrome-devtools MCP browser)
 
@@ -298,12 +310,21 @@ The user logs in to Home Assistant once in that browser. From a Home Assistant p
 const hass = document.querySelector('home-assistant').hass;
 const call = (endpoint, method = 'post', data) =>
   hass.callWS({ type: 'supervisor/api', endpoint, method, ...(data ? { data } : {}), timeout: null });
-// Reinstall, then restore what the uninstall removed
-await call('/addons/<slug>/uninstall');
-await call('/store/addons/<slug>/install');
-await call('/addons/<slug>/options', 'post', { boot: 'manual', ingress_panel: true, options: { SENDSPIN_URL: '…' } });
-await call('/addons/<slug>/start');
-const { ingress_url } = await call('/addons/<slug>/info', 'get');
+const REPO = 'https://github.com/sanderdw/hassio-addons#voltviz-X.Y.Z-rc';
+// First round: add the branch as an app repository
+await call('/store/repositories', 'post', { repository: REPO });
+const repo = (await call('/store/repositories', 'get')).find((r) => r.source === REPO).slug;
+const slug = `${repo}_voltviz`;
+// Next rounds: remove the previous candidate first, with its settings
+await call(`/addons/${slug}/uninstall`);
+// Every round
+await call(`/store/addons/${slug}/install`);
+await call(`/addons/${slug}/options`, 'post', { boot: 'manual' });
+await call(`/addons/${slug}/start`); // ingress answers 502 for the first seconds
+const { ingress_url } = await call(`/addons/${slug}/info`, 'get');
+// After the release
+await call(`/addons/${slug}/uninstall`);
+await call(`/store/repositories/${repo}`, 'delete');
 ```
 
 - **Open VoltViz** at `<ingress_url>?sendspin=./sendspin-proxy/` and click Connect. This browser's

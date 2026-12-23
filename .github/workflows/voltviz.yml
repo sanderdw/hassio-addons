@@ -28,6 +28,7 @@ jobs:
       version: ${{ steps.info.outputs.version }}
       architectures: ${{ steps.info.outputs.architectures }}
       skip_existing: ${{ steps.info.outputs.skip_existing }}
+      tags: ${{ steps.info.outputs.tags }}
       matrix: ${{ steps.matrix.outputs.matrix }}
     steps:
       - name: Checkout
@@ -48,6 +49,15 @@ jobs:
           if [[ "$IS_MAIN" == "true" ]]; then
             echo "skip_existing=$version" >> "$GITHUB_OUTPUT"
           fi
+          # A release candidate (0.53.0-rc) is only for testing: "latest" stays the release.
+          {
+            echo "tags<<EOF"
+            echo "$version"
+            if [[ "$version" != *-rc ]]; then
+              echo "latest"
+            fi
+            echo "EOF"
+          } >> "$GITHUB_OUTPUT"
           echo "VoltViz app $version on ghcr.io/sanderdw/voltviz:${version}-ha"
       - name: Prepare build matrix
         id: matrix
@@ -83,9 +93,7 @@ jobs:
           container-registry-password: ${{ secrets.GITHUB_TOKEN }}
           context: ./voltviz
           image: ${{ matrix.image }}
-          image-tags: |
-            ${{ needs.prepare.outputs.version }}
-            latest
+          image-tags: ${{ needs.prepare.outputs.tags }}
           push: true
           skip-existing: ${{ needs.prepare.outputs.skip_existing }}
           version: ${{ needs.prepare.outputs.version }}
@@ -105,8 +113,6 @@ jobs:
           architectures: ${{ needs.prepare.outputs.architectures }}
           container-registry-password: ${{ secrets.GITHUB_TOKEN }}
           image-name: ha-voltviz
-          image-tags: |
-            ${{ needs.prepare.outputs.version }}
-            latest
+          image-tags: ${{ needs.prepare.outputs.tags }}
           registry-prefix: ghcr.io/${{ github.repository }}
           skip-existing: ${{ needs.prepare.outputs.skip_existing }}
