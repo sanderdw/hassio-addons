@@ -62,12 +62,27 @@ if [ -n "$SENDSPIN_URL" ]; then
 
     # Verify SENDSPIN_URL is reachable
     if ! curl -s --max-time 5 -o /dev/null -w '' "$SENDSPIN_URL" 2>/dev/null; then
-        bashio::log.red "Sendspin URL is not reachable: ${SENDSPIN_URL} - continuing anyway"
+        bashio::log.yellow "Sendspin server is not reachable: ${SENDSPIN_URL} - VoltViz starts anyway, connect once the server runs"
     fi
+
+    # With the server in a variable, nginx looks up its name on each connection. A name in
+    # proxy_pass itself is looked up at the start, and nginx exits when Music Assistant is not
+    # running. A variable needs a resolver, and the path in a rewrite instead of in proxy_pass.
+    SENDSPIN_SERVER="$SENDSPIN_URL"
+    SENDSPIN_PATH=""
+    if [[ "$SENDSPIN_URL" =~ ^(https?://[^/]+)(/.*)$ ]]; then
+        SENDSPIN_SERVER="${BASH_REMATCH[1]}"
+        SENDSPIN_PATH="${BASH_REMATCH[2]}"
+    fi
+    # nginx wants IPv6 addresses in brackets. 127.0.0.11 is Docker's own name server.
+    NAMESERVERS=$(awk '$1 == "nameserver" { print ($2 ~ /:/ ? "[" $2 "]" : $2) }' /etc/resolv.conf | xargs)
 
     cat > /etc/nginx/addon.d/sendspin-proxy.conf << PROXYEOF
 location /sendspin-proxy/ {
-    proxy_pass ${SENDSPIN_URL}/;
+    resolver ${NAMESERVERS:-127.0.0.11} valid=10s;
+    set \$sendspin_server "${SENDSPIN_SERVER}";
+    rewrite ^/sendspin-proxy/(.*)\$ ${SENDSPIN_PATH}/\$1 break;
+    proxy_pass \$sendspin_server;
     proxy_http_version 1.1;
     proxy_set_header Upgrade \$http_upgrade;
     proxy_set_header Connection "upgrade";
