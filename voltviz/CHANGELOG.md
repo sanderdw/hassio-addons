@@ -1,5 +1,10 @@
 # Changelog
 
+## [0.52.1] - 2026-12-24
+
+- VoltViz now also starts when Music Assistant is not running or not installed. Before, it stopped with an error, for example after a reboot. You can connect as soon as Music Assistant runs, without restarting VoltViz.
+- The previews of **Split Flap**, **Ink Marbling** and **Event Horizon** no longer have a gray bar at the top.
+
 ## [0.52.0] - 2026-12-23
 
 - Choose the look, colors and figures of many visualizers in **Settings**. Uploading your own image or logo has moved there too.

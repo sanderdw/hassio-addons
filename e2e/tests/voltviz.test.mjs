@@ -13,14 +13,16 @@ import {
   configureAddon,
   installLocalAddon,
   secondsToStart,
+  startAddon,
   stateAfterStop,
+  stopAddon,
   stopOtherAddons,
   uninstallAddon,
   waitForSupervisor,
 } from '../lib/addons.mjs';
 import { callWS, openIngress } from '../lib/homeassistant.mjs';
 import { MUSIC_ASSISTANT, ensureMusicAssistant } from '../lib/music-assistant.mjs';
-import { HA_URL, REPO_DIR, addonUrl, requireVm, withServerUnreachable } from '../lib/vm.mjs';
+import { HA_URL, REPO_DIR, addonUrl, requireVm, waitFor, withServerUnreachable } from '../lib/vm.mjs';
 
 const ADDON_DIR = 'voltviz';
 const SLUG = 'local_voltviz';
@@ -245,6 +247,29 @@ describe('VoltViz add-on', () => {
         secondsToStart(SLUG, pageIsUp, { timeout: 240 }),
       );
       assert.ok(seconds <= 30, `the page answered after ${seconds} seconds`);
+    });
+  });
+
+  describe('when Music Assistant is not running', () => {
+    before(() => stopAddon(MUSIC_ASSISTANT.slug));
+    after(ensureMusicAssistant);
+
+    it('still starts and serves the app', async () => {
+      await secondsToStart(SLUG, pageIsUp, { timeout: 120 });
+      assert.equal((await addonInfo(SLUG)).state, 'started');
+      const response = await fetch(`${DIRECT_URL}/sendspin-proxy/sendspin`);
+      assert.equal(response.status, 502, 'only the Sendspin proxy has no answer');
+    });
+
+    it('proxies Sendspin once Music Assistant runs, without a restart', async () => {
+      await startAddon(MUSIC_ASSISTANT.slug);
+      const answer = await waitFor(
+        'Sendspin through the running add-on',
+        () => sendspinHello(`${toWebSocket(DIRECT_URL)}/sendspin-proxy/sendspin`).catch(() => null),
+        { timeout: 120 },
+      );
+      assert.equal(answer.type, 'server/hello');
+      assert.equal((await addonInfo(SLUG)).state, 'started');
     });
   });
 

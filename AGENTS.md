@@ -97,6 +97,8 @@ The release skills run the add-on's test files on the release branch:
     DSMR Reader before the Datalogger.
   - `Ingress error: Cannot connect to host …:8099` once, seconds after Metabase starts: the test
     asks ingress for the starting page before nginx listens.
+  - `Sendspin server is not reachable` and `d5369777-music-assistant could not be resolved` from
+    VoltViz: the test starts it without Music Assistant.
   - `TimescaleDB did not handle SIGTERM (exit code 143)`: a test stopped the store add-on, which
     then shows "error".
   - `No API token provided for /core`: Music Assistant starting.
